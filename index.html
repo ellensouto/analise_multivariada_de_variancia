@@ -1,0 +1,189 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+.controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 1rem 0 0.5rem; }
+.controls label { font-size: 13px; color: var(--text-secondary); }
+select { font-size: 13px; padding: 4px 8px; border: 0.5px solid var(--border-strong); border-radius: var(--radius); background: var(--surface-2); color: var(--text-primary); }
+.legend { display: flex; gap: 20px; align-items: center; padding: 0.5rem 0 1rem; flex-wrap: wrap; }
+.leg-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+.leg-line { width: 28px; height: 2px; }
+.leg-dot { width: 10px; height: 10px; border-radius: 50%; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 12px; padding-bottom: 1rem; }
+.card { background: var(--surface-1); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px 14px 10px; }
+.card-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 10px; }
+svg.chart { width: 100%; overflow: visible; }
+</style>
+
+<h2 class="sr-only">Intervalos de confiança por atributo — Arábica vs Robusta, comparação Bonferroni e T</h2>
+
+<div class="controls">
+  <label>Tipo de intervalo:</label>
+  <select id="sel-tipo">
+    <option value="both">Bonferroni e T</option>
+    <option value="Bonferroni">Bonferroni</option>
+    <option value="T">T</option>
+  </select>
+</div>
+
+<div class="legend">
+  <div class="leg-item">
+    <div style="width:28px;height:2px;background:#185FA5;"></div>
+    <div class="leg-dot" style="background:#185FA5;"></div>
+    <span>Bonferroni — Arábica</span>
+  </div>
+  <div class="leg-item">
+    <div style="width:28px;height:2px;background:#185FA5;border-bottom:2px dashed #185FA5;height:0px;border-top:none;"></div>
+    <div class="leg-dot" style="background:#185FA5;clip-path:polygon(50% 0%, 0% 100%, 100% 100%);border-radius:0;"></div>
+    <span>T — Arábica</span>
+  </div>
+  <div class="leg-item">
+    <div style="width:28px;height:2px;background:#993C1D;"></div>
+    <div class="leg-dot" style="background:#993C1D;"></div>
+    <span>Bonferroni — Robusta</span>
+  </div>
+  <div class="leg-item">
+    <div style="width:28px;height:2px;background:#993C1D;border-bottom:2px dashed #993C1D;height:0px;"></div>
+    <div class="leg-dot" style="background:#993C1D;clip-path:polygon(50% 0%, 0% 100%, 100% 100%);border-radius:0;"></div>
+    <span>T — Robusta</span>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+const dados = [
+  {atributo:"Aroma",especie:"Arábica",intervalo:"Bonferroni",lim_inf:7.53407886,lim_sup:7.59353365},
+  {atributo:"Sabor",especie:"Arábica",intervalo:"Bonferroni",lim_inf:7.48666960,lim_sup:7.54947075},
+  {atributo:"Retrogosto",especie:"Arábica",intervalo:"Bonferroni",lim_inf:7.36589237,lim_sup:7.42950046},
+  {atributo:"Acidez",especie:"Arábica",intervalo:"Bonferroni",lim_inf:7.50315452,lim_sup:7.56306974},
+  {atributo:"Corpo",especie:"Arábica",intervalo:"Bonferroni",lim_inf:7.48952673,lim_sup:7.54592712},
+  {atributo:"Equilibrio",especie:"Arábica",intervalo:"Bonferroni",lim_inf:7.48560768,lim_sup:7.54940376},
+  {atributo:"Uniformidade",especie:"Arábica",intervalo:"Bonferroni",lim_inf:9.78948284,lim_sup:9.87730587},
+  {atributo:"Xícara_Limpa",especie:"Arábica",intervalo:"Bonferroni",lim_inf:9.77256455,lim_sup:9.89367496},
+  {atributo:"Docura",especie:"Arábica",intervalo:"Bonferroni",lim_inf:9.86159909,lim_sup:9.94494553},
+  {atributo:"Pontuacao_Provador",especie:"Arábica",intervalo:"Bonferroni",lim_inf:7.46060472,lim_sup:7.53512373},
+  {atributo:"Umidade",especie:"Arábica",intervalo:"Bonferroni",lim_inf:0.08509859,lim_sup:0.09262833},
+  {atributo:"Aroma",especie:"Arábica",intervalo:"T",lim_inf:7.51714365,lim_sup:7.61046886},
+  {atributo:"Sabor",especie:"Arábica",intervalo:"T",lim_inf:7.46878120,lim_sup:7.56735915},
+  {atributo:"Retrogosto",especie:"Arábica",intervalo:"T",lim_inf:7.34777412,lim_sup:7.44761871},
+  {atributo:"Acidez",especie:"Arábica",intervalo:"T",lim_inf:7.48608815,lim_sup:7.58013610},
+  {atributo:"Corpo",especie:"Arábica",intervalo:"T",lim_inf:7.47346154,lim_sup:7.56199231},
+  {atributo:"Equilibrio",especie:"Arábica",intervalo:"T",lim_inf:7.46743588,lim_sup:7.56757556},
+  {atributo:"Uniformidade",especie:"Arábica",intervalo:"T",lim_inf:9.76446715,lim_sup:9.90232156},
+  {atributo:"Xícara_Limpa",especie:"Arábica",intervalo:"T",lim_inf:9.73806723,lim_sup:9.92817229},
+  {atributo:"Docura",especie:"Arábica",intervalo:"T",lim_inf:9.83785853,lim_sup:9.96868609},
+  {atributo:"Pontuacao_Provador",especie:"Arábica",intervalo:"T",lim_inf:7.43937859,lim_sup:7.55634987},
+  {atributo:"Umidade",especie:"Arábica",intervalo:"T",lim_inf:0.08295381,lim_sup:0.09477312},
+  {atributo:"Aroma",especie:"Robusta",intervalo:"Bonferroni",lim_inf:7.52927489,lim_sup:7.87572511},
+  {atributo:"Sabor",especie:"Robusta",intervalo:"Bonferroni",lim_inf:7.45310237,lim_sup:7.80832620},
+  {atributo:"Retrogosto",especie:"Robusta",intervalo:"Bonferroni",lim_inf:7.35932865,lim_sup:7.75995707},
+  {atributo:"Acidez",especie:"Robusta",intervalo:"Bonferroni",lim_inf:7.50402899,lim_sup:7.81025673},
+  {atributo:"Corpo",especie:"Robusta",intervalo:"Bonferroni",lim_inf:7.08263594,lim_sup:7.93093549},
+  {atributo:"Equilibrio",especie:"Robusta",intervalo:"Bonferroni",lim_inf:7.23407763,lim_sup:7.84949380},
+  {atributo:"Uniformidade",especie:"Robusta",intervalo:"Bonferroni",lim_inf:9.76463603,lim_sup:10.04393540},
+  {atributo:"Xícara_Limpa",especie:"Robusta",intervalo:"Bonferroni",lim_inf:9.80478024,lim_sup:10.05164833},
+  {atributo:"Docura",especie:"Robusta",intervalo:"Bonferroni",lim_inf:7.49026023,lim_sup:7.86116834},
+  {atributo:"Pontuacao_Provador",especie:"Robusta",intervalo:"Bonferroni",lim_inf:7.56811107,lim_sup:7.95474607},
+  {atributo:"Umidade",especie:"Robusta",intervalo:"Bonferroni",lim_inf:0.03151825,lim_sup:0.09991032},
+  {atributo:"Aroma",especie:"Robusta",intervalo:"T",lim_inf:7.339142299,lim_sup:8.065858},
+  {atributo:"Sabor",especie:"Robusta",intervalo:"T",lim_inf:7.258154823,lim_sup:8.003274},
+  {atributo:"Retrogosto",especie:"Robusta",intervalo:"T",lim_inf:7.139462957,lim_sup:7.979823},
+  {atributo:"Acidez",especie:"Robusta",intervalo:"T",lim_inf:7.335970586,lim_sup:7.978315},
+  {atributo:"Corpo",especie:"Robusta",intervalo:"T",lim_inf:6.617087440,lim_sup:8.396484},
+  {atributo:"Equilibrio",especie:"Robusta",intervalo:"T",lim_inf:6.896335982,lim_sup:8.187235},
+  {atributo:"Uniformidade",especie:"Robusta",intervalo:"T",lim_inf:9.611355978,lim_sup:10.197215},
+  {atributo:"Xícara_Limpa",especie:"Robusta",intervalo:"T",lim_inf:9.669298532,lim_sup:10.187130},
+  {atributo:"Docura",especie:"Robusta",intervalo:"T",lim_inf:7.286705117,lim_sup:8.064723},
+  {atributo:"Pontuacao_Provador",especie:"Robusta",intervalo:"T",lim_inf:7.355924996,lim_sup:8.166932},
+  {atributo:"Umidade",especie:"Robusta",intervalo:"T",lim_inf:-0.006015461,lim_sup:0.137444},
+];
+
+const atributos = ["Aroma","Sabor","Retrogosto","Acidez","Corpo","Equilibrio","Uniformidade","Xícara_Limpa","Docura","Pontuacao_Provador","Umidade"];
+const cores = {Arábica:"#185FA5", Robusta:"#993C1D"};
+
+function getRows(tipoFiltro) {
+  return dados.filter(d => tipoFiltro === "both" || d.intervalo === tipoFiltro);
+}
+
+function buildGrid(tipoFiltro) {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  const rows = getRows(tipoFiltro);
+
+  atributos.forEach(attr => {
+    const attrRows = rows.filter(d => d.atributo === attr);
+    const allVals = attrRows.flatMap(d => [d.lim_inf, d.lim_sup]);
+    const minV = Math.min(...allVals);
+    const maxV = Math.max(...allVals);
+    const pad = (maxV - minV) * 0.12 || 0.01;
+    const domMin = minV - pad;
+    const domMax = maxV + pad;
+
+    const W = 260, H = 80;
+    const lM = 8, rM = 8, tM = 12, bM = 12;
+    const chartW = W - lM - rM;
+
+    const toX = v => lM + (v - domMin) / (domMax - domMin) * chartW;
+
+    const species = ["Arábica","Robusta"];
+    const intervals = tipoFiltro === "both" ? ["Bonferroni","T"] : [tipoFiltro];
+    const rows2 = [];
+    species.forEach(sp => intervals.forEach(iv => rows2.push({sp, iv})));
+
+    const rowH = (H - tM - bM) / rows2.length;
+
+    let bars = "";
+    rows2.forEach(({sp, iv}, i) => {
+      const d = attrRows.find(r => r.especie === sp && r.intervalo === iv);
+      if (!d) return;
+      const y = tM + i * rowH + rowH / 2;
+      const x1 = toX(d.lim_inf);
+      const x2 = toX(d.lim_sup);
+      const xc = toX((d.lim_inf + d.lim_sup) / 2);
+      const color = cores[sp];
+      const isDash = iv === "T";
+      const dashAttr = isDash ? 'stroke-dasharray="4 2"' : '';
+      bars += `
+        <line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${color}" stroke-width="2" ${dashAttr}/>
+        <line x1="${x1}" y1="${y-4}" x2="${x1}" y2="${y+4}" stroke="${color}" stroke-width="1.5"/>
+        <line x1="${x2}" y1="${y-4}" x2="${x2}" y2="${y+4}" stroke="${color}" stroke-width="1.5"/>
+      `;
+      if (iv === "T") {
+        bars += `<polygon points="${xc},${y-4} ${xc-3.5},${y+3.5} ${xc+3.5},${y+3.5}" fill="${color}"/>`;
+      } else {
+        bars += `<circle cx="${xc}" cy="${y}" r="3.5" fill="${color}"/>`;
+      }
+    });
+
+    // axis ticks
+    const nTicks = 4;
+    let ticks = "";
+    for (let t = 0; t <= nTicks; t++) {
+      const v = domMin + (domMax - domMin) * t / nTicks;
+      const x = toX(v);
+      ticks += `<line x1="${x}" y1="${H - bM}" x2="${x}" y2="${H - bM + 3}" stroke="var(--text-muted)" stroke-width="0.5"/>`;
+      ticks += `<text x="${x}" y="${H - bM + 10}" text-anchor="middle" font-size="8" fill="var(--text-muted)">${v.toFixed(attr === "Umidade" ? 3 : 2)}</text>`;
+    }
+
+    const label = attr.replace("_", " ");
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="card-title">${label}</div>
+      <svg class="chart" viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="Intervalos de confiança para ${label}">
+        <line x1="${lM}" y1="${H - bM}" x2="${W - rM}" y2="${H - bM}" stroke="var(--border-strong)" stroke-width="0.5"/>
+        ${ticks}
+        ${bars}
+      </svg>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+buildGrid("both");
+
+document.getElementById("sel-tipo").addEventListener("change", e => {
+  buildGrid(e.target.value);
+});
+</script>
